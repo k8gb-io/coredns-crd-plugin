@@ -103,6 +103,25 @@ func TestParseArguments(t *testing.T) {
 			args{zones: []string{}, negttl: 0, ttl: 0},
 		},
 		{
+			"valid ttl and negttl",
+			`
+						k8s_crd {
+							ttl 30
+							negttl 300
+						}`,
+			false,
+			args{zones: []string{}, negttl: 300, ttl: 30},
+		},
+		{
+			"out of range ttl is ignored",
+			`
+						k8s_crd {
+							ttl 3601
+						}`,
+			false,
+			args{zones: []string{}, ttl: 0},
+		},
+		{
 			"empty args",
 			`
 						k8s_crd {

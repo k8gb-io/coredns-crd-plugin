@@ -116,7 +116,7 @@ func parse(c *caddy.Controller) (args, error) {
 				a.annotation = args[0]
 			case "ttl":
 				ttl, err := parseTTL(c.Val(), args[0])
-				if err != nil {
+				if err == nil {
 					a.ttl = ttl
 				}
 			case "negttl":
