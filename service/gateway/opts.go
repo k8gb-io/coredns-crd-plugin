@@ -1,6 +1,11 @@
 package gateway
 
-import "strings"
+import (
+	"slices"
+	"strings"
+
+	"github.com/k8gb-io/coredns-crd-plugin/common/k8sctrl"
+)
 
 /*
 Copyright 2022 The k8gb Contributors
@@ -29,6 +34,7 @@ type Opts struct {
 	zones           []string
 	geoDataFilePath string
 	geoDataFields   [][]string
+	local           LocalOpts
 }
 
 var (
@@ -38,9 +44,10 @@ var (
 	defaultHostmaster      = "hostmaster"
 	defaultGeoDataFilePath = "/geoip.mmdb"
 	defaultGeoDataField    = "datacenter"
+	defaultLocalStrategies = []string{k8sctrl.GeoIPStrategy}
 )
 
-func NewGatewayOpts(annotation, apex, geoDataFilePath string, geoDataFields []string, ttlLow, ttlHigh uint32, zones []string) Opts {
+func NewGatewayOpts(annotation, apex, geoDataFilePath string, geoDataFields []string, ttlLow, ttlHigh uint32, zones []string, local LocalOpts) Opts {
 	opts := Opts{
 		apex:            defaultApex,
 		ttlLow:          ttlLowDefault,
@@ -71,5 +78,9 @@ func NewGatewayOpts(annotation, apex, geoDataFilePath string, geoDataFields []st
 	}
 	opts.annotation = annotation
 	opts.zones = zones
+	opts.local = local
+	if len(local.Strategies) == 0 {
+		opts.local.Strategies = slices.Clone(defaultLocalStrategies)
+	}
 	return opts
 }

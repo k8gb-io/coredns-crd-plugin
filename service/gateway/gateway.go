@@ -97,7 +97,12 @@ func (gw *Gateway) ServeDNS(_ context.Context, w dns.ResponseWriter, r *dns.Msg)
 		}
 	}
 
-	var ep = k8sctrl.Resources.DNSEndpoint.Lookup(indexKey, clientIP, gw.opts.geoDataFilePath, gw.opts.geoDataFields)
+	var ep k8sctrl.LocalDNSEndpoint
+	if state.QType() == dns.TypeA && gw.opts.local.contains(clientIP) {
+		ep = gw.lookupInCluster(indexKey, clientIP)
+	} else {
+		ep = k8sctrl.Resources.DNSEndpoint.Lookup(indexKey, clientIP, gw.opts.geoDataFilePath, gw.opts.geoDataFields)
+	}
 	log.Debugf("Computed response addresses %v", ep.Targets)
 	m := new(dns.Msg)
 	m.SetReply(state.Req)

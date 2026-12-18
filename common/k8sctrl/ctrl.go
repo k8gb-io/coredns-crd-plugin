@@ -53,6 +53,18 @@ const (
 	endpointHostnameIndex = "endpointHostname"
 )
 
+const (
+	// StrategyLabel is the DNSEndpoint label that holds the load balancing strategy.
+	StrategyLabel = "strategy"
+	// WeightLabelPrefix starts the name of each label that sets a weight.
+	WeightLabelPrefix = "weight-"
+
+	// Values of StrategyLabel.
+	GeoIPStrategy      = "geoip"
+	RoundRobinStrategy = "roundRobin"
+	FailoverStrategy   = "failover"
+)
+
 var log = clog.NewWithPlugin("k8s controller")
 
 var Resources = struct {
@@ -158,7 +170,7 @@ func (ctrl *KubeController) getEndpointsByCaseInsensitiveName(host string, clien
 				r.Labels = e.Labels
 				r.TTL = e.RecordTTL
 				r.Targets = e.Targets
-				if e.Labels["strategy"] == "geoip" {
+				if e.Labels[StrategyLabel] == GeoIPStrategy {
 					targets := r.extractGeo(e, ip, geoDataFilePath, geoDataFieldPaths)
 					if len(targets) > 0 {
 						r.Targets = targets
