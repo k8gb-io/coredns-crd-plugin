@@ -56,7 +56,7 @@ func (wrr *WeightRoundRobin) ServeDNS(_ context.Context, w dns.ResponseWriter, r
 	indexKey := netutils.StripClosingDot(state.QName())
 	var ep = k8sctrl.Resources.DNSEndpoint.Lookup(indexKey, clientIP, "", nil)
 	// weights are not defined, labels doesnt exists
-	if len(ep.Labels) == 1 && strings.ToUpper(ep.Labels["strategy"]) == "ROUNDROBIN" {
+	if len(ep.Labels) == 1 && strings.EqualFold(ep.Labels[k8sctrl.StrategyLabel], k8sctrl.RoundRobinStrategy) {
 		roundRobinShuffle(r.Answer)
 		if err := w.WriteMsg(r); err != nil {
 			return dns.RcodeServerFailure, fmt.Errorf("[random] %s", err)

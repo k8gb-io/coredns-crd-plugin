@@ -108,6 +108,56 @@ labels:
 For more information about balancing, please visit our [go-weight-shuffling](https://github.com/k8gb-io/go-weight-shuffling
 ) module.
 
+### In-cluster clients
+
+These options distinguish local in-cluster clients from external clients, to
+support geoIP locality with overlay networks.
+
+* `localcidrs CIDR...` - `A` record queries whose client address (the EDNS
+  client subnet if set, else the source IP) matches `localcidrs` are answered
+  with the `localtargets.<host>` record (or `localtargets-<host>`, which older
+  k8gb versions publish), which only contains healthy frontends from the local
+  cluster. Setting it turns the feature on. Don't put the address of a node, a
+  CNI gateway or anything else that rewrites the source of outside traffic in
+  `localcidrs`: outside clients that send no EDNS client subnet would then be
+  answered as in-cluster clients.
+* `localgeoip IP` - if there is no healthy local frontend (or the strategy is
+  not in `localstrategies`), CoreDNS looks up the GeoIP DB with this address
+  instead of the client's. This would generally be set to the IP of the node
+  via the downward API (e.g. `localgeoip {$NODE_IP}`, with `NODE_IP` set from
+  `status.hostIP` in the pod's environment), as long as that IP belongs to a
+  correctly tagged subnet in the GeoIP DB. This results in getting a healthy
+  frontend from another cluster. It only affects records with the `geoip`
+  strategy.
+* `localstrategies STRATEGY...` - controls which strategies benefit from this
+  functionality. It defaults to `geoip` only. `roundRobin`, `failover` and
+  `weighted` can be added, but this is generally not desirable: a failover
+  secondary would serve its own clients while the primary is healthy, and a
+  cluster at weight 0 would still serve its own clients. A record with any
+  `weight-*` label counts as `weighted`. The weighted round robin plugin then
+  logs a skipped reshuffle for each in-cluster answer, because the local answer
+  has fewer addresses than the weight labels.
+
+Other query types, and clients outside `localcidrs`, get the normal answer.
+A client whose source IP is in `localcidrs` but whose EDNS client subnet is
+not is treated as an external client.
+
+Any client can send an EDNS client subnet, so only use ranges in `localcidrs`
+that clients outside the cluster don't send.
+
+For example, kube-dns can set the EDNS client subnet when it forwards the zone:
+
+```text
+example.com:53 {
+    rewrite edns0 subnet set 32 128 # send the source IP of the pod using ECS
+    forward . <k8gb CoreDNS ClusterIP>
+}
+```
+
+Without an EDNS client subnet the source IP is used instead. For example, run
+a second listener on k8gb CoreDNS that forwards the zone to the main listener
+over loopback, with `localcidrs 127.0.0.0/8`.
+
 ## Build
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for toolchain requirements, a build from
